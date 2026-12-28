@@ -1,0 +1,16 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+# 16 MB flash 重排（语音功能：唤醒词模型必须独立分区，不能挤进 8M 的 app）
+#
+# 与原始 8M 版（partitions.csv.bak-8M）的差异只有三处：
+#   factory  8M  -> 10M，偏移显式写 0x10000（原来是自动排布）
+#   model   新增 2M @0xA10000   ESP-SR 的唤醒词 + AFE 模型（srmodels.bin）
+#   storage  7M  -> 0x3F0000 @0xC10000（3.94M，SPIFFS 本来就空着，让出来的 3M 给了 app 和模型）
+#
+# nvs 与 phy_init 的偏移和大小一字未动，所以重刷分区表不会清掉
+# WiFi 凭据、MA 目标播放器 id、屏上那些可调参数。
+# 校验：0xA10000 + 0x200000 = 0xC10000；0xC10000 + 0x3F0000 = 0x1000000 = 16 MB，正好收尾。
+nvs,      data, nvs,     0x9000,  0x6000,
+phy_init, data, phy,     0xf000,  0x1000,
+factory,  app,  factory, 0x10000, 0xA00000,
+model,    data, spiffs,  0xA10000, 0x200000,
+storage,  data, spiffs,  0xC10000, 0x3F0000,
